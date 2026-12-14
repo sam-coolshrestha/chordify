@@ -7,6 +7,8 @@ export type ExtensionMessage =
   | { type: "QUERY_CAPTURE" }
   | { type: "SONG_CHANGED"; songId: string }
   | { type: "RESET_ANALYSIS"; tabId: number }
+  | { type: "SONG_RESET" }
+  | { type: "SHOW_OVERLAY" }
   | { type: "KEY_UPDATE"; key: KeyEstimate | null }
   | { type: "CHORD_UPDATE"; chord: ChordEstimate | null }
   | { type: "CAPTURE_STATUS"; status: "starting" | "running" | "stopped" | "error"; detail?: string }

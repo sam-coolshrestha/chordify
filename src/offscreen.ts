@@ -143,8 +143,7 @@ async function stopCapture(tabId?: number): Promise<void> {
 async function resetAnalysis(tabId: number): Promise<void> {
   chromaHistory = [];
   chordHysteresis.reset();
-  await notifyTab(tabId, { type: "KEY_UPDATE", key: null });
-  await notifyTab(tabId, { type: "CHORD_UPDATE", chord: null });
+  await notifyTab(tabId, { type: "SONG_RESET" });
 }
 
 async function releaseAudioResources(): Promise<void> {

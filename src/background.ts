@@ -35,6 +35,7 @@ async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
   }
 
   try {
+    await notifyTab(tab.id, { type: "SHOW_OVERLAY" });
     await ensureOffscreenDocument();
     const state = await sendToOffscreen({ type: "QUERY_CAPTURE" });
 
