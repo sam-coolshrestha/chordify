@@ -53,7 +53,7 @@ shadow.innerHTML = `
       cursor: pointer;
     }
     button:hover { background: #353944; }
-    .status { min-height: 18px; color: #c9ced8; }
+    .status { min-height: 18px; color: #c9ced8; overflow-wrap: anywhere; }
     .key { margin-top: 6px; color: #d7dbe4; }
     .chord-block { margin-top: 8px; }
     .eyebrow { color: #aab1bf; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
@@ -222,6 +222,7 @@ let lastDetectedChord: ChordEstimate | null = null;
 let previousChords: ChordEstimate[] = [];
 let dragState: { pointerId: number; offsetX: number; offsetY: number } | null = null;
 let collapsed = false;
+let hasLoggedFirstMeterUpdate = false;
 
 void loadPreferences().catch((error: unknown) => {
   console.error("Could not load overlay preferences:", error);
@@ -348,10 +349,21 @@ applyChromaVisibility();
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
   if (message.type === "SHOW_OVERLAY") {
+    console.info("[Chordify content] Showing overlay after toolbar action.");
     host.style.display = "";
   }
 
   if (message.type === "CAPTURE_STATUS") {
+    console.info("[Chordify content] Capture status update", {
+      status: message.status,
+      detail: message.detail,
+    });
+    if (message.status === "error") {
+      console.error("[Chordify content] Capture error displayed:", message.detail);
+    }
+    if (message.status === "starting") {
+      hasLoggedFirstMeterUpdate = false;
+    }
     if (statusElement) {
       statusElement.textContent = statusText(message.status, message.detail);
     }
@@ -369,6 +381,16 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
   }
 
   if (message.type === "METER_UPDATE") {
+    if (!hasLoggedFirstMeterUpdate) {
+      hasLoggedFirstMeterUpdate = true;
+      console.info("[Chordify content] First audio analysis update received", {
+        level: message.level,
+        silent: message.silent,
+        hasChroma: message.chroma !== null,
+        key: message.key ? `${message.key.tonic} ${message.key.mode}` : "detecting",
+        chord: message.chord?.label ?? "-",
+      });
+    }
     const percent = Math.round(message.level * 100);
     if (levelElement && meterElement && statusElement && hintElement) {
       levelElement.style.width = `${percent}%`;
