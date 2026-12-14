@@ -11,6 +11,20 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   void stopCaptureForClosedTab(tabId);
 });
 
+chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
+  if (message.type !== "SONG_CHANGED" || typeof sender.tab?.id !== "number") {
+    return;
+  }
+
+  void resetAnalysisForTab(sender.tab.id)
+    .then(() => sendResponse({ ok: true }))
+    .catch((error: unknown) => {
+      console.error("Could not reset key analysis after song change:", error);
+      sendResponse({ ok: false, error: String(error) });
+    });
+  return true;
+});
+
 async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
   if (typeof tab.id !== "number") {
     return;
@@ -69,6 +83,17 @@ async function stopCaptureForClosedTab(tabId: number): Promise<void> {
     await sendToOffscreen({ type: "STOP_CAPTURE", tabId });
   } catch (error) {
     console.error("Could not stop capture after tab close:", error);
+  }
+}
+
+async function resetAnalysisForTab(tabId: number): Promise<void> {
+  if (!(await hasOffscreenDocument())) {
+    return;
+  }
+
+  const state = await sendToOffscreen({ type: "QUERY_CAPTURE" });
+  if (state.running && state.tabId === tabId) {
+    await sendToOffscreen({ type: "RESET_ANALYSIS", tabId });
   }
 }
 

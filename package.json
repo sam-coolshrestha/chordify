@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "test": "tsc --target ES2022 --module ESNext --moduleResolution Bundler --outDir .test-dist --rootDir src src/dsp/chroma.ts && node --test tests/chroma.test.mjs"
+    "test": "tsc --target ES2022 --module ESNext --moduleResolution Bundler --outDir .test-dist --rootDir src src/dsp/chroma.ts src/dsp/key-detection.ts && node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",

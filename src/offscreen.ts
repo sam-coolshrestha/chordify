@@ -1,5 +1,13 @@
 import type { CaptureResponse, ExtensionMessage } from "./messages";
 import { extractChroma, MIN_FRAME_RMS, rootMeanSquare } from "./dsp/chroma";
+import {
+  averageChroma,
+  estimateKey,
+  isConfidentKey,
+  KEY_WINDOW_MS,
+  MIN_KEY_AUDIO_MS,
+  type KeyEstimate,
+} from "./dsp/key-detection";
 
 const SILENCE_DELAY_MS = 2200;
 const METER_INTERVAL_MS = 120;
@@ -10,12 +18,27 @@ let mediaStream: MediaStream | undefined;
 let audioContext: AudioContext | undefined;
 let meterInterval: number | undefined;
 let silentSince: number | undefined;
+let chromaHistory: Array<{ time: number; chroma: number[] }> = [];
 let captureOperation = Promise.resolve();
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendResponse) => {
   if (message.type === "QUERY_CAPTURE") {
     sendResponse({ ok: true, running: Boolean(mediaStream), tabId: activeTabId });
     return;
+  }
+
+  if (message.type === "RESET_ANALYSIS") {
+    void enqueueCaptureOperation(async () => {
+      if (activeTabId === message.tabId) {
+        await resetAnalysis(message.tabId);
+      }
+    })
+      .then(() => sendResponse({ ok: true }))
+      .catch((error: unknown) => {
+        console.error("Could not reset key analysis:", error);
+        sendResponse({ ok: false, error: String(error) });
+      });
+    return true;
   }
 
   if (message.type === "START_CAPTURE") {
@@ -85,6 +108,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
     }
 
     silentSince = undefined;
+    chromaHistory = [];
     meterInterval = window.setInterval(() => {
       void updateMeter(analyser, sampleRate, tabId);
     }, METER_INTERVAL_MS);
@@ -104,11 +128,17 @@ async function stopCapture(tabId?: number): Promise<void> {
   const stoppedTabId = activeTabId;
   activeTabId = undefined;
   silentSince = undefined;
+  chromaHistory = [];
   await releaseAudioResources();
 
   if (typeof stoppedTabId === "number") {
     await notifyTab(stoppedTabId, { type: "CAPTURE_STATUS", status: "stopped" });
   }
+}
+
+async function resetAnalysis(tabId: number): Promise<void> {
+  chromaHistory = [];
+  await notifyTab(tabId, { type: "KEY_UPDATE", key: null });
 }
 
 async function releaseAudioResources(): Promise<void> {
@@ -149,12 +179,24 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
     silentSince = undefined;
   }
 
+  if (chroma) {
+    chromaHistory.push({ time: now, chroma });
+  }
+  const oldestTime = now - KEY_WINDOW_MS;
+  chromaHistory = chromaHistory.filter((frame) => frame.time >= oldestTime);
+  const average = averageChroma(chromaHistory.map((frame) => frame.chroma));
+  const key = chromaHistory.length * METER_INTERVAL_MS >= MIN_KEY_AUDIO_MS && average
+    ? estimateKey(average)
+    : null;
+  const confidentKey: KeyEstimate | null = key && isConfidentKey(key) ? key : null;
+
   const silent = typeof silentSince === "number" && now - silentSince >= SILENCE_DELAY_MS;
   await notifyTab(tabId, {
     type: "METER_UPDATE",
     level: Math.min(1, rms * 3),
     silent,
     chroma,
+    key: confidentKey,
   });
 }
 
