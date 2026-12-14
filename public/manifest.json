@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Chordify - Live Audio Meter",
   "version": "0.1.0",
-  "description": "Capture tab audio and show a live volume meter.",
+  "description": "Capture tab audio and show live key, chord, and volume estimates.",
   "permissions": ["activeTab", "tabCapture", "offscreen"],
   "background": {
     "service_worker": "background.js",

@@ -1,4 +1,5 @@
 import type { KeyEstimate } from "./dsp/key-detection";
+import type { ChordEstimate } from "./dsp/chord-detection";
 import type { ExtensionMessage } from "./messages";
 
 const host = document.createElement("div");
@@ -42,6 +43,7 @@ shadow.innerHTML = `
     }
     .hint { color: #f3d54e; }
     .key { margin-top: 8px; font-size: 15px; font-weight: 650; }
+    .chord { margin-top: 3px; font-size: 14px; }
     .chroma {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -73,6 +75,7 @@ shadow.innerHTML = `
     <div class="heading">Chordify · Audio meter</div>
     <div class="status">Click the extension icon to start.</div>
     <div class="key">Key: detecting…</div>
+    <div class="chord">Chord: -</div>
     <div class="meter" role="meter" aria-label="Audio level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="level"></div>
     </div>
@@ -99,6 +102,7 @@ const levelElement = shadow.querySelector<HTMLElement>(".level");
 const meterElement = shadow.querySelector<HTMLElement>(".meter");
 const hintElement = shadow.querySelector<HTMLElement>(".hint");
 const keyElement = shadow.querySelector<HTMLElement>(".key");
+const chordElement = shadow.querySelector<HTMLElement>(".chord");
 const chromaBars = Array.from(shadow.querySelectorAll<HTMLElement>(".chroma-bar"));
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
@@ -119,6 +123,9 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
     if (message.status !== "running" && keyElement) {
       keyElement.textContent = "Key: detecting…";
     }
+    if (message.status !== "running") {
+      updateChord(null);
+    }
   }
 
   if (message.type === "METER_UPDATE") {
@@ -133,10 +140,15 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
     }
     updateChroma(message.chroma);
     updateKey(message.key);
+    updateChord(message.chord);
   }
 
   if (message.type === "KEY_UPDATE") {
     updateKey(message.key);
+  }
+
+  if (message.type === "CHORD_UPDATE") {
+    updateChord(message.chord);
   }
 });
 
@@ -189,6 +201,12 @@ function updateKey(key: KeyEstimate | null): void {
     keyElement.textContent = key
       ? `Key: ${key.tonic} ${key.mode}`
       : "Key: detecting…";
+  }
+}
+
+function updateChord(chord: ChordEstimate | null): void {
+  if (chordElement) {
+    chordElement.textContent = `Chord: ${chord?.label ?? "-"}`;
   }
 }
 

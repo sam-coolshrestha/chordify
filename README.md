@@ -1,6 +1,6 @@
 # Chordify audio meter
 
-A Manifest V3 Chrome extension that captures audio from the active YouTube or Spotify tab and displays a live volume meter, 12-bin chroma debug view, and estimated major/minor key. Key estimation averages chroma over a rolling 20-second window and uses Krumhansl-Schmuckler profile correlation; it waits for at least 5 seconds of audible frames and a confident match. Audio is processed locally. Chord detection is not included.
+A Manifest V3 Chrome extension that captures audio from the active YouTube or Spotify tab and displays a live volume meter, 12-bin chroma debug view, estimated major/minor key, and current chord. Key estimation averages chroma over a rolling 20-second window and uses Krumhansl-Schmuckler profile correlation; it waits for at least 5 seconds of audible frames and a confident match. Chord estimation compares chroma against major, minor, dominant 7, major 7, and minor 7 templates, with a small key-fit bonus and temporal hysteresis. Audio is processed locally.
 
 ## Build and load
 
@@ -9,7 +9,7 @@ A Manifest V3 Chrome extension that captures audio from the active YouTube or Sp
 3. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
 4. Select this project's `dist` folder.
 
-Run `npm test` to test chroma extraction and key estimation against synthesized notes, scales, chords, and progressions, plus near-silent input.
+Run `npm test` to test chroma extraction, key estimation, and chord matching against synthesized notes, scales, chord qualities, and progressions in several keys, plus near-silent and low-confidence input.
 
 ## Test
 

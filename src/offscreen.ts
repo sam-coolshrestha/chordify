@@ -1,5 +1,6 @@
 import type { CaptureResponse, ExtensionMessage } from "./messages";
 import { extractChroma, MIN_FRAME_RMS, rootMeanSquare } from "./dsp/chroma";
+import { ChordHysteresis, estimateChord, type ChordEstimate } from "./dsp/chord-detection";
 import {
   averageChroma,
   estimateKey,
@@ -19,6 +20,7 @@ let audioContext: AudioContext | undefined;
 let meterInterval: number | undefined;
 let silentSince: number | undefined;
 let chromaHistory: Array<{ time: number; chroma: number[] }> = [];
+const chordHysteresis = new ChordHysteresis();
 let captureOperation = Promise.resolve();
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendResponse) => {
@@ -109,6 +111,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
 
     silentSince = undefined;
     chromaHistory = [];
+    chordHysteresis.reset();
     meterInterval = window.setInterval(() => {
       void updateMeter(analyser, sampleRate, tabId);
     }, METER_INTERVAL_MS);
@@ -129,6 +132,7 @@ async function stopCapture(tabId?: number): Promise<void> {
   activeTabId = undefined;
   silentSince = undefined;
   chromaHistory = [];
+  chordHysteresis.reset();
   await releaseAudioResources();
 
   if (typeof stoppedTabId === "number") {
@@ -138,7 +142,9 @@ async function stopCapture(tabId?: number): Promise<void> {
 
 async function resetAnalysis(tabId: number): Promise<void> {
   chromaHistory = [];
+  chordHysteresis.reset();
   await notifyTab(tabId, { type: "KEY_UPDATE", key: null });
+  await notifyTab(tabId, { type: "CHORD_UPDATE", chord: null });
 }
 
 async function releaseAudioResources(): Promise<void> {
@@ -189,6 +195,8 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
     ? estimateKey(average)
     : null;
   const confidentKey: KeyEstimate | null = key && isConfidentKey(key) ? key : null;
+  const chordCandidate = chroma ? estimateChord(chroma, confidentKey) : null;
+  const chord: ChordEstimate | null = chordHysteresis.update(chordCandidate);
 
   const silent = typeof silentSince === "number" && now - silentSince >= SILENCE_DELAY_MS;
   await notifyTab(tabId, {
@@ -197,6 +205,7 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
     silent,
     chroma,
     key: confidentKey,
+    chord,
   });
 }
 
