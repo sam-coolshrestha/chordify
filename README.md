@@ -22,6 +22,9 @@ Run `npm test` to test chroma extraction, key estimation, and chord matching aga
 5. If the meter remains at zero, check that playback is active and audible. Spotify may deliver silence because its Web Player uses DRM; the overlay will report that no audio is detected and explain this possibility.
 6. The key stays at **detecting…** until enough audible material produces a confident estimate. The rolling estimate updates as playback changes. Changing YouTube videos (including in-page navigation) or the Spotify track resets its history while leaving the overlay visible.
 
+7. 
+<img width="976" height="639" alt="image" src="https://github.com/user-attachments/assets/212bbc01-a341-4cd8-9da6-11acee56818e" />
+
 ## Capture diagnostics
 
 After rebuilding, reload the extension in `chrome://extensions` and refresh the Spotify tab so it gets the updated content script. Click the toolbar icon once and check the overlay for **Capturing audio**. If startup fails, the overlay reports the specific error or timeout instead of staying on the starting message. For detailed stage logs, open the extension's **Service worker** inspector from `chrome://extensions`; inspect the offscreen document from `chrome://inspect/#extensions` for its `getUserMedia`, `AudioContext`, and first-analysis logs. If the level is zero and the overlay reports silence, Spotify DRM may be preventing audio capture.
