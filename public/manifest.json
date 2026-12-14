@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Chordify - Live Audio Meter",
+  "version": "0.1.0",
+  "description": "Capture tab audio and show a live volume meter.",
+  "permissions": ["activeTab", "tabCapture", "offscreen"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Toggle audio capture"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://open.spotify.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
