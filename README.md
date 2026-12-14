@@ -24,6 +24,7 @@ Run `npm test` to test chroma extraction, key estimation, and chord matching aga
 
 
 <img width="976" height="639" alt="image" src="https://github.com/user-attachments/assets/212bbc01-a341-4cd8-9da6-11acee56818e" />
+<img width="863" height="615" alt="image" src="https://github.com/user-attachments/assets/43dafa4e-7189-48f0-ad82-29bee6df8ec5" />
 
 ## Capture diagnostics
 
