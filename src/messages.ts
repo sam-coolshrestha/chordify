@@ -3,7 +3,7 @@ export type ExtensionMessage =
   | { type: "STOP_CAPTURE"; tabId?: number }
   | { type: "QUERY_CAPTURE" }
   | { type: "CAPTURE_STATUS"; status: "starting" | "running" | "stopped" | "error"; detail?: string }
-  | { type: "METER_UPDATE"; level: number; silent: boolean };
+  | { type: "METER_UPDATE"; level: number; silent: boolean; chroma: number[] | null };
 
 export type CaptureResponse = {
   ok: boolean;

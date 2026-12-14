@@ -40,6 +40,32 @@ shadow.innerHTML = `
       transition: width 100ms linear;
     }
     .hint { color: #f3d54e; }
+    .chroma {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 3px;
+      height: 66px;
+      margin-top: 12px;
+      align-items: end;
+    }
+    .chroma-column {
+      display: flex;
+      height: 100%;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: end;
+      align-items: center;
+      gap: 4px;
+    }
+    .chroma-bar {
+      width: 100%;
+      height: 0%;
+      min-height: 1px;
+      border-radius: 3px 3px 1px 1px;
+      background: #64a9ff;
+      transition: height 100ms linear;
+    }
+    .chroma-label { color: #c9ced8; font-size: 9px; }
   </style>
   <section class="panel" aria-live="polite">
     <div class="heading">Chordify · Audio meter</div>
@@ -48,13 +74,28 @@ shadow.innerHTML = `
       <div class="level"></div>
     </div>
     <div class="hint"></div>
+    <div class="chroma" aria-label="12-bin chroma"></div>
   </section>
 `;
+
+const PITCH_CLASSES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const chromaElement = shadow.querySelector<HTMLElement>(".chroma");
+if (chromaElement) {
+  chromaElement.innerHTML = PITCH_CLASSES.map(
+    (pitchClass, index) => `
+      <div class="chroma-column" title="${pitchClass}">
+        <div class="chroma-bar" data-bin="${index}"></div>
+        <span class="chroma-label">${pitchClass}</span>
+      </div>
+    `,
+  ).join("");
+}
 
 const statusElement = shadow.querySelector<HTMLElement>(".status");
 const levelElement = shadow.querySelector<HTMLElement>(".level");
 const meterElement = shadow.querySelector<HTMLElement>(".meter");
 const hintElement = shadow.querySelector<HTMLElement>(".hint");
+const chromaBars = Array.from(shadow.querySelectorAll<HTMLElement>(".chroma-bar"));
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
   if (message.type === "CAPTURE_STATUS") {
@@ -68,6 +109,9 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
     if (message.status !== "running" && hintElement) {
       hintElement.textContent = "";
     }
+    if (message.status !== "running") {
+      updateChroma(null);
+    }
   }
 
   if (message.type === "METER_UPDATE") {
@@ -80,8 +124,18 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
         ? "No audio detected. Spotify may block capture because of DRM."
         : "";
     }
+    updateChroma(message.chroma);
   }
 });
+
+function updateChroma(chroma: number[] | null): void {
+  chromaBars.forEach((bar, index) => {
+    const value = chroma?.[index] ?? 0;
+    bar.style.height = `${Math.round(value * 100)}%`;
+    bar.style.opacity = String(value > 0 ? 0.25 + value * 0.75 : 0.25);
+    bar.title = `${PITCH_CLASSES[index]}: ${Math.round(value * 100)}%`;
+  });
+}
 
 function statusText(status: "starting" | "running" | "stopped" | "error", detail?: string): string {
   switch (status) {

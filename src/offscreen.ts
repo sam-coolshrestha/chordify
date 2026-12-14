@@ -1,8 +1,9 @@
 import type { CaptureResponse, ExtensionMessage } from "./messages";
+import { extractChroma, MIN_FRAME_RMS, rootMeanSquare } from "./dsp/chroma";
 
-const SILENCE_THRESHOLD = 0.008;
 const SILENCE_DELAY_MS = 2200;
 const METER_INTERVAL_MS = 120;
+const FFT_SIZE = 8192;
 
 let activeTabId: number | undefined;
 let mediaStream: MediaStream | undefined;
@@ -70,11 +71,12 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
     audioContext = new AudioContext();
     const source = audioContext.createMediaStreamSource(mediaStream);
     const analyser = audioContext.createAnalyser();
-    analyser.fftSize = 2048;
+    analyser.fftSize = FFT_SIZE;
 
     source.connect(analyser);
     analyser.connect(audioContext.destination);
     await audioContext.resume();
+    const sampleRate = audioContext.sampleRate;
 
     for (const track of mediaStream.getTracks()) {
       track.addEventListener("ended", () => {
@@ -84,7 +86,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
 
     silentSince = undefined;
     meterInterval = window.setInterval(() => {
-      void updateMeter(analyser, tabId);
+      void updateMeter(analyser, sampleRate, tabId);
     }, METER_INTERVAL_MS);
     await notifyTab(tabId, { type: "CAPTURE_STATUS", status: "running" });
   } catch (error) {
@@ -131,22 +133,17 @@ async function releaseAudioResources(): Promise<void> {
   }
 }
 
-async function updateMeter(analyser: AnalyserNode, tabId: number): Promise<void> {
+async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: number): Promise<void> {
   if (activeTabId !== tabId) {
     return;
   }
 
-  const samples = new Uint8Array(analyser.fftSize);
-  analyser.getByteTimeDomainData(samples);
-  let sumSquares = 0;
-  for (const sample of samples) {
-    const normalized = (sample - 128) / 128;
-    sumSquares += normalized * normalized;
-  }
-
-  const rms = Math.sqrt(sumSquares / samples.length);
+  const samples = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(samples);
+  const rms = rootMeanSquare(samples);
+  const chroma = extractChroma(samples, sampleRate);
   const now = Date.now();
-  if (rms < SILENCE_THRESHOLD) {
+  if (rms < MIN_FRAME_RMS) {
     silentSince ??= now;
   } else {
     silentSince = undefined;
@@ -157,6 +154,7 @@ async function updateMeter(analyser: AnalyserNode, tabId: number): Promise<void>
     type: "METER_UPDATE",
     level: Math.min(1, rms * 3),
     silent,
+    chroma,
   });
 }
 

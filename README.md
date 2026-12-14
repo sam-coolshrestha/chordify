@@ -1,13 +1,15 @@
 # Chordify audio meter
 
-A Manifest V3 Chrome extension scaffold that captures audio from the active YouTube or Spotify tab and displays a live volume meter. Audio is processed locally; no song recognition or chord estimation is included yet.
+A Manifest V3 Chrome extension that captures audio from the active YouTube or Spotify tab and displays a live volume meter and 12-bin chroma debug view. Audio is processed locally; key and chord detection are not included.
 
 ## Build and load
 
-1. Use Chrome 116 or later and install Node.js, then run `npm install` in this folder.
+1. Use Chrome 116 or later and install Node.js 18 or later, then run `npm install` in this folder.
 2. Run `npm run build`. The unpacked extension is generated in `dist`.
 3. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
 4. Select this project's `dist` folder.
+
+Run `npm test` to test chroma extraction against synthesized notes and chords, plus near-silent input.
 
 ## Test
 

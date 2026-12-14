@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "test": "tsc --target ES2022 --module ESNext --moduleResolution Bundler --outDir .test-dist --rootDir src src/dsp/chroma.ts && node --test tests/chroma.test.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",
