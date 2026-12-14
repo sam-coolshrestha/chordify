@@ -22,7 +22,7 @@ Run `npm test` to test chroma extraction, key estimation, and chord matching aga
 5. If the meter remains at zero, check that playback is active and audible. Spotify may deliver silence because its Web Player uses DRM; the overlay will report that no audio is detected and explain this possibility.
 6. The key stays at **detecting…** until enough audible material produces a confident estimate. The rolling estimate updates as playback changes. Changing YouTube videos (including in-page navigation) or the Spotify track resets its history while leaving the overlay visible.
 
-7. 
+
 <img width="976" height="639" alt="image" src="https://github.com/user-attachments/assets/212bbc01-a341-4cd8-9da6-11acee56818e" />
 
 ## Capture diagnostics
