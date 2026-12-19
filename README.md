@@ -11,6 +11,7 @@ Chord estimation compares chroma against major, minor, dominant 7, major 7, and 
 3. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
 4. Select this project's `dist` folder.
 
+
 Run `npm test` to test chroma extraction, key estimation, and chord matching against synthesized notes, scales, chord qualities, and progressions in several keys, plus near-silent and low-confidence input.
 
 ## Test
