@@ -63,6 +63,25 @@ test("recognizes F major across a synthesized I-IV-V-I progression", () => {
   assert.ok(isConfidentKey(estimate));
 });
 
+test("recognizes modal, harmonic minor, and melodic minor keys", () => {
+  const cases = [
+    { notes: [62, 62, 64, 65, 67, 69, 69, 71, 72], tonic: "D", mode: "dorian" },
+    { notes: [64, 64, 65, 67, 69, 71, 71, 72, 74], tonic: "E", mode: "phrygian" },
+    { notes: [65, 65, 67, 69, 71, 72, 72, 74, 76], tonic: "F", mode: "lydian" },
+    { notes: [67, 67, 69, 71, 72, 74, 74, 76, 77], tonic: "G", mode: "mixolydian" },
+    { notes: [71, 71, 72, 74, 76, 77, 77, 79, 81], tonic: "B", mode: "locrian" },
+    { notes: [57, 57, 59, 60, 62, 64, 64, 65, 68], tonic: "A", mode: "harmonic minor" },
+    { notes: [57, 57, 59, 60, 62, 64, 64, 66, 68], tonic: "A", mode: "melodic minor" },
+  ];
+
+  for (const { notes, tonic, mode } of cases) {
+    const estimate = estimateFromNotes(notes);
+    assert.equal(estimate.tonic, tonic, `expected tonic ${tonic} for ${mode}`);
+    assert.equal(estimate.mode, mode, `expected mode ${mode} for ${tonic}`);
+    assert.ok(isConfidentKey(estimate), `expected confident ${tonic} ${mode}`);
+  }
+});
+
 test("does not claim a confident key for a single sustained pitch", () => {
   const estimate = estimateFromNotes([69]);
 

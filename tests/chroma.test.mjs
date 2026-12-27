@@ -29,6 +29,8 @@ test("extracts a normalized chroma vector with the right pitch class for a synth
   assert.equal(chroma.length, 12);
   assert.ok(Math.abs(chroma.reduce((sum, value) => sum + value, 0) - 1) < 1e-12);
   assert.equal(PITCH_CLASSES[chroma.indexOf(Math.max(...chroma))], "A");
+  assert.equal(chroma.bassPitchClass, 9);
+  assert.equal(Object.keys(chroma).includes("bassPitchClass"), false);
 });
 
 test("registers the notes in a synthesized E major chord", () => {
