@@ -1,6 +1,7 @@
 import type { ChordEstimate } from "./dsp/chord-detection";
 import type { KeyEstimate } from "./dsp/key-detection";
 import type { ExtensionMessage } from "./messages";
+import { detectSongId, SongChangeTracker } from "./song-detection";
 
 type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 type OverlayPosition =
@@ -376,7 +377,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
         hintElement.textContent = "";
       }
       updateChroma(null);
-      resetSongDisplay();
+      resetSongAnalysis();
     }
   }
 
@@ -414,14 +415,14 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
   }
 
   if (message.type === "SONG_RESET") {
-    updateKey(null);
-    resetSongDisplay();
+    resetSongAnalysis();
   }
 });
 
-let currentSongId = getSongId();
+const songChangeTracker = new SongChangeTracker(detectSongId(document, location.href));
 
 document.addEventListener("yt-navigate-finish", checkForSongChange);
+document.addEventListener("yt-page-data-updated", checkForSongChange);
 window.addEventListener("popstate", checkForSongChange);
 window.addEventListener("hashchange", checkForSongChange);
 window.setInterval(checkForSongChange, 1000);
@@ -591,9 +592,22 @@ function formatChord(chord: ChordEstimate): string {
   switch (chord.quality) {
     case "dominant7":
     case "major7":
+    case "dominant9":
+    case "major9":
       return chord.root;
     case "minor7":
+    case "minor9":
+    case "minorMajor7":
       return `${chord.root}m`;
+    case "halfDiminished7":
+    case "diminished7":
+      return `${chord.root}dim`;
+    case "dominant7sus4":
+      return `${chord.root}sus4`;
+    case "minorAdd9":
+      return `${chord.root}m`;
+    case "add9":
+      return chord.root;
     default:
       return chord.label;
   }
@@ -604,6 +618,12 @@ function resetSongDisplay(): void {
   lastDetectedChord = null;
   previousChords = [];
   renderChordHistory();
+}
+
+function resetSongAnalysis(): void {
+  updateKey(null);
+  resetSongDisplay();
+  updateChroma(null);
 }
 
 function updateChroma(chroma: number[] | null): void {
@@ -629,38 +649,15 @@ function statusText(status: "starting" | "running" | "stopped" | "error", detail
 }
 
 function checkForSongChange(): void {
-  const nextSongId = getSongId();
-  if (!nextSongId) {
+  const nextSongId = detectSongId(document, location.href);
+  const changedSongId = songChangeTracker.update(nextSongId);
+  if (!changedSongId) {
     return;
   }
 
-  if (currentSongId && nextSongId !== currentSongId) {
-    void chrome.runtime.sendMessage({ type: "SONG_CHANGED", songId: nextSongId }).catch((error: unknown) => {
-      console.warn("Could not reset key detection after song navigation:", error);
-    });
-  }
-
-  currentSongId = nextSongId;
-}
-
-function getSongId(): string | null {
-  const url = new URL(location.href);
-  if (url.hostname === "www.youtube.com") {
-    const videoId =
-      url.searchParams.get("v") ??
-      url.pathname.match(/^\/(?:shorts|live|embed)\/([^/?]+)/)?.[1];
-    return videoId ? `youtube:${videoId}` : `youtube:${url.pathname}`;
-  }
-
-  const player = document.querySelector<HTMLElement>('[data-testid="now-playing-widget"]');
-  const trackLinks = player?.querySelectorAll<HTMLAnchorElement>('a[href*="/track/"]');
-  for (const link of trackLinks ?? []) {
-    const trackId = link.href.match(/\/track\/([^/?#]+)/)?.[1];
-    if (trackId) {
-      return `spotify:${trackId}`;
-    }
-  }
-
-  const routeTrackId = url.pathname.match(/\/track\/([^/?#]+)/)?.[1];
-  return routeTrackId ? `spotify:${routeTrackId}` : null;
+  console.info("[Chordify content] Song change detected", { songId: changedSongId });
+  resetSongAnalysis();
+  void chrome.runtime.sendMessage({ type: "SONG_CHANGED", songId: changedSongId }).catch((error: unknown) => {
+    console.warn("Could not reset key detection after song navigation:", error);
+  });
 }
