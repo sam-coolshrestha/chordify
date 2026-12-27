@@ -28,6 +28,7 @@ let captureOperation = Promise.resolve();
 let meterUpdateInProgress = false;
 let meterUpdateTask: Promise<void> | undefined;
 let hasLoggedFirstAnalysis = false;
+let analysisGeneration = 0;
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendResponse) => {
   if (
@@ -156,6 +157,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
     silentSince = undefined;
     chromaHistory = [];
     chordHysteresis.reset();
+    analysisGeneration += 1;
     meterUpdateInProgress = false;
     hasLoggedFirstAnalysis = false;
     await notifyTab(tabId, { type: "CAPTURE_STATUS", status: "running" });
@@ -193,6 +195,7 @@ async function stopCapture(tabId?: number): Promise<void> {
 
   const stoppedTabId = activeTabId;
   activeTabId = undefined;
+  analysisGeneration += 1;
   silentSince = undefined;
   chromaHistory = [];
   chordHysteresis.reset();
@@ -210,8 +213,17 @@ async function stopCapture(tabId?: number): Promise<void> {
 }
 
 async function resetAnalysis(tabId: number): Promise<void> {
+  analysisGeneration += 1;
   chromaHistory = [];
   chordHysteresis.reset();
+  silentSince = undefined;
+  const inFlightUpdate = meterUpdateTask;
+  if (inFlightUpdate) {
+    await inFlightUpdate.catch(() => undefined);
+  }
+  if (activeTabId !== tabId) {
+    return;
+  }
   console.info("[Chordify offscreen] Reset key and chord analysis", { tabId });
   await notifyTab(tabId, { type: "SONG_RESET" });
 }
@@ -242,6 +254,7 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
   if (activeTabId !== tabId) {
     return;
   }
+  const generation = analysisGeneration;
 
   const samples = new Float32Array(analyser.fftSize);
   analyser.getFloatTimeDomainData(samples);
@@ -278,6 +291,9 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
       key: confidentKey ? `${confidentKey.tonic} ${confidentKey.mode}` : "detecting",
       chord: chord?.label ?? "-",
     });
+  }
+  if (activeTabId !== tabId || generation !== analysisGeneration) {
+    return;
   }
   await notifyTab(tabId, {
     type: "METER_UPDATE",

@@ -12,7 +12,7 @@ Chord estimation compares chroma against major, minor, dominant 7, major 7, and 
 4. Select this project's `dist` folder.
 
 
-Run `npm test` to test chroma extraction, key estimation, and chord matching against synthesized notes, scales, chord qualities, and progressions in several keys, plus near-silent and low-confidence input.
+Run `npm test` to test chroma extraction, key estimation, chord matching, and song-change detection against synthesized notes, scales, chord qualities, and progressions in several keys, plus near-silent and low-confidence input.
 
 ## Test
 
