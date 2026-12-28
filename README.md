@@ -1,31 +1,157 @@
 # ONKAI
 
-ONKAI is an intelligent music analysis extension that detects chords, musical keys and harmony in real time. It captures audio locally from the active YouTube or Spotify tab and displays the current chord, previous two chords, estimated key, match confidence, and volume meter. No audio is sent to a backend.
+### Discover the music behind every sound.
 
-Features include real-time chord and key estimates, recent chord history, capture confidence and an optional chroma debug view. The minimal overlay is draggable, collapsible, can be closed and reopened from the toolbar, and remains visible in fullscreen. Settings save locally and control overlay position, 7th-chord labels, and the chroma view. Song changes reset the analysis history without hiding the overlay. Spotify DRM may prevent audio capture.
+**ONKAI**, formerly known as **Chordify**, is a browser-based real-time music analysis extension that listens to audio playing in your browser and identifies musical chords and keys.
 
-Chord estimation compares chroma against major, minor, dominant 7, major 7, minor 7, sixth, minor sixth, suspended, diminished, augmented, and extended-chord templates. Key-compatible chords receive a small ranking bonus but out-of-key chords remain eligible. Key estimation uses Krumhansl-Schmuckler profiles across major, minor, and additional modes. All audio analysis runs on-device.
+Whether you're listening to music on YouTube or Spotify Web Player, ONKAI helps you understand what's happening musically without interrupting your listening experience.
 
-## Build and load
+> **Project rename:** This project was previously developed under the name **Chordify** and has now been renamed to **ONKAI**. The new name represents the project's evolving identity while retaining its core purpose: making music theory more accessible through technology.
 
-1. Use Chrome 116 or later and Node.js 18 or later. In the project folder, run `npm install`.
-2. Run `npm run build` to generate the unpacked extension in `dist`.
-3. Open `chrome://extensions` and enable **Developer mode**.
-4. Choose **Load unpacked** and select the `dist` folder. The extension appears as **ONKAI**.
+---
 
+## Features
 
-Run `npm test` to test chroma extraction, key estimation, chord matching, and song-change detection against synthesized notes, scales, modes, progressions, and chord qualities in several keys, plus near-silent and low-confidence input.
+- **Real-Time Chord Detection:** Identify the currently playing musical chord.
+- **Chord History:** Keep track of the current chord and the previous two detected chords.
+- **Musical Key Detection:** Estimate the song's musical key, including major and minor modes.
+- **Extended Chord Recognition:** Support for chord types such as seventh, diminished, augmented, suspended, sixth and ninth chords.
+- **Multiple Musical Modes:** Explore modes including Dorian, Phrygian, Lydian, Mixolydian and Locrian.
+- **Confidence Estimation:** View the system's estimated confidence in its chord detection.
+- **Volume Meter:** Monitor the audio level in real time.
+- **Interactive Overlay:** Drag the overlay, position it in different corners, collapse it or close it.
+- **Browser Integration:** Designed to work with YouTube and Spotify Web Player.
 
-## Test
+## Tech Stack
 
-1. Open a YouTube video or Spotify Web Player tab and start playback.
-2. Click the **ONKAI** toolbar icon to start capture. The overlay shows the current chord, recent chord history, key estimate, match confidence, and live audio level.
-3. Drag the header to reposition the overlay, or open **Settings** to choose a corner and adjust chord labels or chroma debug visibility. Use the minus button to collapse, the × button to close, and click the ONKAI toolbar icon to reopen.
-4. Click the toolbar icon again to stop; the meter returns to idle. Closing the tab also stops capture and releases the audio stream and context.
-5. If the meter remains at zero, check that playback is active and audible. Spotify may deliver silence because its Web Player uses DRM; the overlay will report that no audio is detected and explain this possibility.
-6. The key stays at **detecting…** until enough audible material produces a confident estimate. The rolling estimate updates as playback changes. Changing YouTube videos (including in-page navigation) or the Spotify track resets its history while leaving the overlay visible.
+| Technology | Purpose |
+|---|---|
+| TypeScript | Application logic |
+| Vite | Development and build tooling |
+| Chrome Extensions Manifest V3 | Browser extension architecture |
+| Web Audio API | Audio capture and analysis |
+| HTML & CSS | User interface |
 
+## Getting Started
 
-## Capture diagnostics
+### Prerequisites
 
-After rebuilding, reload ONKAI in `chrome://extensions` and refresh the Spotify tab so it gets the updated content script. Click the toolbar icon once and check the overlay for **Capturing audio**. If startup fails, the overlay reports the specific error or timeout instead of staying on the starting message. For detailed stage logs, open the extension's **Service worker** inspector from `chrome://extensions`; inspect the offscreen document from `chrome://inspect/#extensions` for its `getUserMedia`, `AudioContext`, and first-analysis logs. If the level is zero and the overlay reports silence, Spotify DRM may be preventing audio capture.
+- Node.js and npm
+- Google Chrome or a Chromium-based browser
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/sam-coolshrestha/chordify.git
+cd chordify
+```
+
+*The repository URL and folder may retain the original Chordify name while the product is branded as ONKAI.*
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Build the extension
+
+```bash
+npm run build
+```
+
+This generates the production build in the `dist` directory.
+
+### 4. Load ONKAI into Chrome
+
+1. Open `chrome://extensions/`.
+2. Enable **Developer mode**.
+3. Click **Load unpacked**.
+4. Select the generated `dist` folder.
+5. Open YouTube or Spotify Web Player and start playing music.
+6. Launch ONKAI and explore the detected chords and musical information.
+
+## Testing
+
+Run the project's test suite:
+
+```bash
+npm test
+```
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+## How It Works
+
+ONKAI analyses audio playing in the browser and uses audio-processing techniques to estimate the musical information present in the sound.
+
+Its analysis pipeline focuses on:
+
+1. Capturing audio from the active supported browser tab.
+2. Processing audio information to identify relevant frequency patterns.
+3. Analysing pitch-class information to estimate chords.
+4. Estimating the musical key and mode.
+5. Displaying the results through an interactive browser overlay.
+
+The detected results are estimates and may vary depending on audio quality, instrumentation, background sounds and musical complexity.
+
+## Project Structure
+
+```text
+chordify/
+├── public/
+├── src/
+│   ├── content.ts
+│   ├── offscreen.ts
+│   └── ...
+├── manifest.json
+├── package.json
+├── package-lock.json
+├── vite.config.ts
+└── README.md
+```
+
+*The structure above is a simplified overview.*
+
+## Project Evolution
+
+| Earlier identity | Current identity |
+|---|---|
+| Chordify | ONKAI |
+| Original project name | New product identity |
+| Chord detection | Chord detection and music analysis |
+
+The rename reflects the project's growth and a new direction for its branding. ONKAI continues to build on the original project's goal of helping people understand music through real-time audio analysis.
+
+## Contributing
+
+Contributions, ideas and suggestions are welcome!
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes.
+4. Run the tests and build.
+5. Submit a pull request describing your contribution.
+
+## Roadmap
+
+- Improve chord detection accuracy.
+- Enhance musical key and mode estimation.
+- Improve support across different musical genres and instruments.
+- Refine the user interface and listening experience.
+- Explore additional music analysis capabilities.
+
+## License
+
+See the repository's [LICENSE](LICENSE) file for licensing information.
+
+---
+
+**ONKAI — Listen beyond the sound.**
+
+*Previously known as Chordify.*
