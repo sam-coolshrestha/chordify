@@ -10,7 +10,7 @@ type OverlayPosition =
 
 const CORNERS: Corner[] = ["bottom-right", "bottom-left", "top-right", "top-left"];
 const host = document.createElement("div");
-host.id = "chordify-audio-meter";
+host.id = "onkai-audio-meter";
 host.style.position = "fixed";
 host.style.right = "16px";
 host.style.bottom = "16px";
@@ -27,10 +27,10 @@ shadow.innerHTML = `
       padding: 12px;
       border: 1px solid rgba(255,255,255,.18);
       border-radius: 10px;
-      background: #17191f;
-      color: #f5f6fa;
-      box-shadow: 0 4px 18px rgba(0,0,0,.35);
-      font: 13px/1.4 system-ui, sans-serif;
+      background: #151a19;
+      color: #f1f5f2;
+      box-shadow: 0 8px 28px rgba(0,0,0,.24);
+      font: 13px/1.45 Inter, "Aptos", system-ui, sans-serif;
     }
     .header {
       display: flex;
@@ -42,18 +42,18 @@ shadow.innerHTML = `
       touch-action: none;
       user-select: none;
     }
-    .heading { font-size: 14px; font-weight: 650; }
+    .heading { font-size: 13px; font-weight: 700; letter-spacing: .12em; }
     .actions { display: flex; gap: 4px; }
     button, select, input { font: inherit; }
     button {
-      border: 1px solid #454956;
-      border-radius: 5px;
+      border: 1px solid #36413e;
+      border-radius: 6px;
       padding: 3px 6px;
-      background: #252831;
+      background: #202725;
       color: inherit;
       cursor: pointer;
     }
-    button:hover { background: #353944; }
+    button:hover { background: #2a3430; }
     .status { min-height: 18px; color: #c9ced8; overflow-wrap: anywhere; }
     .key { margin-top: 6px; color: #d7dbe4; }
     .chord-block { margin-top: 8px; }
@@ -79,15 +79,15 @@ shadow.innerHTML = `
       width: 0;
       height: 100%;
       border-radius: inherit;
-      background: #64a9ff;
-      transition: width 120ms linear;
+      background: #8eb6a1;
+      transition: width 100ms linear;
     }
     .meter { margin-top: 10px; }
     .level {
       width: 0;
       height: 100%;
       border-radius: inherit;
-      background: linear-gradient(90deg, #39d98a, #f3d54e);
+      background: #8eb6a1;
       transition: width 100ms linear;
     }
     .hint { margin-top: 5px; color: #f3d54e; }
@@ -130,7 +130,7 @@ shadow.innerHTML = `
   </style>
   <section class="panel" aria-live="polite">
     <header class="header">
-      <div class="heading">Chordify</div>
+      <div class="heading">ONKAI</div>
       <div class="actions">
         <button class="settings-toggle" type="button" aria-expanded="false">Settings</button>
         <button class="collapse-toggle" type="button" aria-label="Collapse overlay" aria-expanded="true">−</button>
@@ -350,17 +350,17 @@ applyChromaVisibility();
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
   if (message.type === "SHOW_OVERLAY") {
-    console.info("[Chordify content] Showing overlay after toolbar action.");
+    console.info("[ONKAI content] Showing overlay after toolbar action.");
     host.style.display = "";
   }
 
   if (message.type === "CAPTURE_STATUS") {
-    console.info("[Chordify content] Capture status update", {
+    console.info("[ONKAI content] Capture status update", {
       status: message.status,
       detail: message.detail,
     });
     if (message.status === "error") {
-      console.error("[Chordify content] Capture error displayed:", message.detail);
+      console.error("[ONKAI content] Capture error displayed:", message.detail);
     }
     if (message.status === "starting") {
       hasLoggedFirstMeterUpdate = false;
@@ -384,7 +384,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
   if (message.type === "METER_UPDATE") {
     if (!hasLoggedFirstMeterUpdate) {
       hasLoggedFirstMeterUpdate = true;
-      console.info("[Chordify content] First audio analysis update received", {
+      console.info("[ONKAI content] First audio analysis update received", {
         level: message.level,
         silent: message.silent,
         hasChroma: message.chroma !== null,
@@ -642,7 +642,7 @@ function checkForSongChange(): void {
     return;
   }
 
-  console.info("[Chordify content] Song change detected", { songId: changedSongId });
+  console.info("[ONKAI content] Song change detected", { songId: changedSongId });
   resetSongAnalysis();
   void chrome.runtime.sendMessage({ type: "SONG_CHANGED", songId: changedSongId }).catch((error: unknown) => {
     console.warn("Could not reset key detection after song navigation:", error);

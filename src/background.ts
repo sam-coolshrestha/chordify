@@ -11,28 +11,28 @@ let captureToggle = Promise.resolve();
 let hasRelayedMeterUpdate = false;
 
 chrome.action.onClicked.addListener((tab) => {
-  console.info("[Chordify worker] Toolbar action clicked", { tabId: tab.id, url: tab.url });
+  console.info("[ONKAI worker] Toolbar action clicked", { tabId: tab.id, url: tab.url });
   const operation = captureToggle.then(() => toggleCapture(tab));
   captureToggle = operation.catch((error: unknown) => {
-    console.error("[Chordify worker] Unhandled toolbar action failure:", error);
+    console.error("[ONKAI worker] Unhandled toolbar action failure:", error);
   });
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  console.info("[Chordify worker] Tab closed", { tabId });
+  console.info("[ONKAI worker] Tab closed", { tabId });
   void stopCaptureForClosedTab(tabId);
 });
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
   if (message.type === "SONG_CHANGED" && typeof sender.tab?.id === "number") {
-    console.info("[Chordify worker] Song change received", {
+    console.info("[ONKAI worker] Song change received", {
       tabId: sender.tab.id,
       songId: message.songId,
     });
     void resetAnalysisForTab(sender.tab.id)
       .then(() => sendResponse({ ok: true }))
       .catch((error: unknown) => {
-        console.error("[Chordify worker] Could not reset key analysis:", error);
+        console.error("[ONKAI worker] Could not reset key analysis:", error);
         sendResponse({ ok: false, error: errorMessage(error) });
       });
     return true;
@@ -41,7 +41,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   if (message.type === "OFFSCREEN_TAB_MESSAGE") {
     if (sender.url !== chrome.runtime.getURL(OFFSCREEN_URL)) {
       const error = "Rejected tab relay from an unexpected extension context.";
-      console.error("[Chordify worker]", error, { senderUrl: sender.url });
+      console.error("[ONKAI worker]", error, { senderUrl: sender.url });
       sendResponse({ ok: false, error });
       return;
     }
@@ -49,7 +49,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     void relayOffscreenMessage(message.tabId, message.message)
       .then(() => sendResponse({ ok: true }))
       .catch((error: unknown) => {
-        console.error("[Chordify worker] Could not relay offscreen message:", error);
+        console.error("[ONKAI worker] Could not relay offscreen message:", error);
         sendResponse({ ok: false, error: errorMessage(error) });
       });
     return true;
@@ -58,12 +58,12 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
 
 async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
   if (typeof tab.id !== "number") {
-    console.error("[Chordify worker] Active tab has no id; cannot capture.");
+    console.error("[ONKAI worker] Active tab has no id; cannot capture.");
     return;
   }
 
   if (!tab.url || !SUPPORTED_URLS.some((url) => tab.url?.startsWith(url))) {
-    console.warn("[Chordify worker] Capture requested on an unsupported tab.", { url: tab.url });
+    console.warn("[ONKAI worker] Capture requested on an unsupported tab.", { url: tab.url });
     return;
   }
 
@@ -71,17 +71,17 @@ async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
     try {
       await notifyTab(tab.id, { type: "SHOW_OVERLAY" });
     } catch (error) {
-      console.warn("[Chordify worker] Could not reveal overlay; continuing capture:", error);
+      console.warn("[ONKAI worker] Could not reveal overlay; continuing capture:", error);
     }
     await notifyTab(tab.id, { type: "CAPTURE_STATUS", status: "starting" });
 
     await ensureOffscreenDocument();
-    console.info("[Chordify worker] Querying offscreen capture state", { tabId: tab.id });
+    console.info("[ONKAI worker] Querying offscreen capture state", { tabId: tab.id });
     const state = await sendToOffscreen({ type: "QUERY_CAPTURE" });
-    console.info("[Chordify worker] Offscreen capture state", state);
+    console.info("[ONKAI worker] Offscreen capture state", state);
 
     if (state.running && state.tabId === tab.id) {
-      console.info("[Chordify worker] Stopping existing capture for toolbar toggle.", {
+      console.info("[ONKAI worker] Stopping existing capture for toolbar toggle.", {
         tabId: tab.id,
       });
       const stopped = await sendToOffscreen({ type: "STOP_CAPTURE", tabId: tab.id });
@@ -92,7 +92,7 @@ async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
     }
 
     if (state.running && typeof state.tabId === "number") {
-      console.warn("[Chordify worker] Releasing stale capture from another tab.", {
+      console.warn("[ONKAI worker] Releasing stale capture from another tab.", {
         previousTabId: state.tabId,
         requestedTabId: tab.id,
       });
@@ -102,7 +102,7 @@ async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
       }
     }
 
-    console.info("[Chordify worker] Requesting tab media stream id", { tabId: tab.id });
+    console.info("[ONKAI worker] Requesting tab media stream id", { tabId: tab.id });
     const streamId = await withTimeout(
       new Promise<string>((resolve, reject) => {
         chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id }, (id) => {
@@ -117,22 +117,22 @@ async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
       STREAM_ID_TIMEOUT_MS,
       "chrome.tabCapture.getMediaStreamId",
     );
-    console.info("[Chordify worker] Tab media stream id acquired", { tabId: tab.id });
+    console.info("[ONKAI worker] Tab media stream id acquired", { tabId: tab.id });
 
-    console.info("[Chordify worker] Sending START_CAPTURE to offscreen document", {
+    console.info("[ONKAI worker] Sending START_CAPTURE to offscreen document", {
       tabId: tab.id,
     });
     const result = await sendToOffscreen(
       { type: "START_CAPTURE", tabId: tab.id, streamId },
       START_RESPONSE_TIMEOUT_MS,
     );
-    console.info("[Chordify worker] START_CAPTURE response", { tabId: tab.id, result });
+    console.info("[ONKAI worker] START_CAPTURE response", { tabId: tab.id, result });
     if (!result.ok) {
       throw new Error(result.error ?? "Offscreen document could not start audio capture.");
     }
   } catch (error) {
     const detail = errorMessage(error);
-    console.error("[Chordify worker] Audio capture start failed:", error);
+    console.error("[ONKAI worker] Audio capture start failed:", error);
     await stopCaptureAfterFailure(tab.id);
     await notifyCaptureError(tab.id, detail);
   }
@@ -140,9 +140,9 @@ async function toggleCapture(tab: chrome.tabs.Tab): Promise<void> {
 
 async function ensureOffscreenDocument(): Promise<void> {
   if (await hasOffscreenDocument()) {
-    console.info("[Chordify worker] Offscreen document already exists.");
+    console.info("[ONKAI worker] Offscreen document already exists.");
   } else {
-    console.info("[Chordify worker] Creating offscreen document.");
+    console.info("[ONKAI worker] Creating offscreen document.");
     await withTimeout(
       chrome.offscreen.createDocument({
         url: OFFSCREEN_URL,
@@ -160,7 +160,7 @@ async function ensureOffscreenDocument(): Promise<void> {
     try {
       const response = await sendToOffscreen({ type: "PING_OFFSCREEN" }, 1_000);
       if (response.ok && response.ready) {
-        console.info("[Chordify worker] Offscreen message listener is ready.");
+        console.info("[ONKAI worker] Offscreen message listener is ready.");
         return;
       }
       lastError = new Error(response.error ?? "Offscreen listener did not confirm readiness.");
@@ -183,7 +183,7 @@ async function hasOffscreenDocument(): Promise<boolean> {
 
 async function resetAnalysisForTab(tabId: number): Promise<void> {
   if (!(await hasOffscreenDocument())) {
-    console.info("[Chordify worker] Ignoring song change; capture document is not open.");
+    console.info("[ONKAI worker] Ignoring song change; capture document is not open.");
     return;
   }
 
@@ -202,13 +202,13 @@ async function stopCaptureForClosedTab(tabId: number): Promise<void> {
       return;
     }
 
-    console.info("[Chordify worker] Releasing capture for closed tab", { tabId });
+    console.info("[ONKAI worker] Releasing capture for closed tab", { tabId });
     const response = await sendToOffscreen({ type: "STOP_CAPTURE", tabId });
     if (!response.ok) {
       throw new Error(response.error ?? "Offscreen capture stop failed.");
     }
   } catch (error) {
-    console.error("[Chordify worker] Could not stop capture after tab close:", error);
+    console.error("[ONKAI worker] Could not stop capture after tab close:", error);
   }
 }
 
@@ -219,10 +219,10 @@ async function stopCaptureAfterFailure(tabId: number): Promise<void> {
     }
     const response = await sendToOffscreen({ type: "STOP_CAPTURE", tabId });
     if (!response.ok) {
-      console.error("[Chordify worker] Cleanup after failed start was rejected:", response.error);
+      console.error("[ONKAI worker] Cleanup after failed start was rejected:", response.error);
     }
   } catch (error) {
-    console.error("[Chordify worker] Cleanup after failed start failed:", error);
+    console.error("[ONKAI worker] Cleanup after failed start failed:", error);
   }
 }
 
@@ -230,26 +230,26 @@ async function notifyCaptureError(tabId: number, detail: string): Promise<void> 
   try {
     await notifyTab(tabId, { type: "CAPTURE_STATUS", status: "error", detail });
   } catch (error) {
-    console.error("[Chordify worker] Could not display capture error in tab:", error);
+    console.error("[ONKAI worker] Could not display capture error in tab:", error);
   }
 }
 
 async function relayOffscreenMessage(tabId: number, message: TabUpdateMessage): Promise<void> {
   if (message.type !== "METER_UPDATE") {
-    console.info("[Chordify worker] Relaying offscreen update", {
+    console.info("[ONKAI worker] Relaying offscreen update", {
       tabId,
       type: message.type,
     });
   } else if (!hasRelayedMeterUpdate) {
     hasRelayedMeterUpdate = true;
-    console.info("[Chordify worker] Relaying first audio analysis update", { tabId });
+    console.info("[ONKAI worker] Relaying first audio analysis update", { tabId });
   }
 
   await notifyTab(tabId, message);
 }
 
 async function notifyTab(tabId: number, message: ExtensionMessage): Promise<void> {
-  console.info("[Chordify worker] Sending message to tab", { tabId, type: message.type });
+  console.info("[ONKAI worker] Sending message to tab", { tabId, type: message.type });
   await withTimeout(
     chrome.tabs.sendMessage(tabId, message),
     TAB_MESSAGE_TIMEOUT_MS,
@@ -261,13 +261,13 @@ async function sendToOffscreen(
   message: ExtensionMessage,
   timeoutMs = 5_000,
 ): Promise<CaptureResponse> {
-  console.info("[Chordify worker] Sending message to offscreen", { type: message.type });
+  console.info("[ONKAI worker] Sending message to offscreen", { type: message.type });
   const response = await withTimeout(
     chrome.runtime.sendMessage(message) as Promise<CaptureResponse>,
     timeoutMs,
     `Offscreen message ${message.type}`,
   );
-  console.info("[Chordify worker] Offscreen replied", { type: message.type, response });
+  console.info("[ONKAI worker] Offscreen replied", { type: message.type, response });
   return response;
 }
 

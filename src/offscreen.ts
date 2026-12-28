@@ -38,7 +38,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendRe
     message.type === "STOP_CAPTURE" ||
     message.type === "RESET_ANALYSIS"
   ) {
-    console.info("[Chordify offscreen] Received message", { type: message.type });
+    console.info("[ONKAI offscreen] Received message", { type: message.type });
   }
 
   if (message.type === "PING_OFFSCREEN") {
@@ -48,7 +48,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendRe
 
   if (message.type === "QUERY_CAPTURE") {
     const response = { ok: true, running: Boolean(mediaStream), tabId: activeTabId };
-    console.info("[Chordify offscreen] Capture state", response);
+    console.info("[ONKAI offscreen] Capture state", response);
     sendResponse(response);
     return;
   }
@@ -74,7 +74,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendRe
       .then(() => sendResponse({ ok: true }))
       .catch((error: unknown) => {
         const detail = error instanceof Error ? error.message : String(error);
-        console.error("[Chordify offscreen] Could not start audio capture:", error);
+        console.error("[ONKAI offscreen] Could not start audio capture:", error);
         sendResponse({ ok: false, error: detail });
       });
     return true;
@@ -86,7 +86,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, _sender, sendRe
     })
       .then(() => sendResponse({ ok: true }))
       .catch((error: unknown) => {
-        console.error("[Chordify offscreen] Could not stop audio capture:", error);
+        console.error("[ONKAI offscreen] Could not stop audio capture:", error);
         sendResponse({ ok: false, error: errorMessage(error) });
       });
     return true;
@@ -102,7 +102,7 @@ function enqueueCaptureOperation(operation: () => Promise<void>): Promise<void> 
 }
 
 async function startCapture(tabId: number, streamId: string): Promise<void> {
-  console.info("[Chordify offscreen] Starting capture", { tabId });
+  console.info("[ONKAI offscreen] Starting capture", { tabId });
   await stopCapture();
   activeTabId = tabId;
 
@@ -117,9 +117,9 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
       video: false,
     } as unknown as MediaStreamConstraints;
 
-    console.info("[Chordify offscreen] Calling getUserMedia", { tabId });
+    console.info("[ONKAI offscreen] Calling getUserMedia", { tabId });
     mediaStream = await getUserMediaWithTimeout(constraints);
-    console.info("[Chordify offscreen] getUserMedia succeeded", {
+    console.info("[ONKAI offscreen] getUserMedia succeeded", {
       tabId,
       tracks: mediaStream.getTracks().map((track) => ({
         kind: track.kind,
@@ -127,7 +127,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
       })),
     });
 
-    console.info("[Chordify offscreen] Creating AudioContext", { tabId });
+    console.info("[ONKAI offscreen] Creating AudioContext", { tabId });
     audioContext = new AudioContext();
     const source = audioContext.createMediaStreamSource(mediaStream);
     const analyser = audioContext.createAnalyser();
@@ -135,14 +135,14 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
 
     source.connect(analyser);
     analyser.connect(audioContext.destination);
-    console.info("[Chordify offscreen] Audio graph connected; resuming context", {
+    console.info("[ONKAI offscreen] Audio graph connected; resuming context", {
       tabId,
       state: audioContext.state,
       sampleRate: audioContext.sampleRate,
     });
     await resumeAudioContext(audioContext);
     const sampleRate = audioContext.sampleRate;
-    console.info("[Chordify offscreen] AudioContext is running", {
+    console.info("[ONKAI offscreen] AudioContext is running", {
       tabId,
       state: audioContext.state,
       sampleRate,
@@ -161,7 +161,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
     meterUpdateInProgress = false;
     hasLoggedFirstAnalysis = false;
     await notifyTab(tabId, { type: "CAPTURE_STATUS", status: "running" });
-    console.info("[Chordify offscreen] Capture running; starting analysis timer", { tabId });
+    console.info("[ONKAI offscreen] Capture running; starting analysis timer", { tabId });
     meterInterval = window.setInterval(() => {
       if (meterUpdateInProgress) {
         return;
@@ -170,9 +170,9 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
       meterUpdateInProgress = true;
       meterUpdateTask = updateMeter(analyser, sampleRate, tabId)
         .catch((error: unknown) => {
-          console.error("[Chordify offscreen] Audio analysis or message relay failed:", error);
+          console.error("[ONKAI offscreen] Audio analysis or message relay failed:", error);
           void failCapture(tabId, error).catch((failureError: unknown) => {
-            console.error("[Chordify offscreen] Could not report analysis failure:", failureError);
+            console.error("[ONKAI offscreen] Could not report analysis failure:", failureError);
           });
         })
         .finally(() => {
@@ -183,7 +183,7 @@ async function startCapture(tabId: number, streamId: string): Promise<void> {
   } catch (error) {
     await releaseAudioResources();
     activeTabId = undefined;
-    console.error("[Chordify offscreen] Capture setup failed; released resources.", error);
+    console.error("[ONKAI offscreen] Capture setup failed; released resources.", error);
     throw error;
   }
 }
@@ -203,11 +203,11 @@ async function stopCapture(tabId?: number): Promise<void> {
   await meterUpdateTask;
 
   if (typeof stoppedTabId === "number") {
-    console.info("[Chordify offscreen] Capture resources released", { tabId: stoppedTabId });
+    console.info("[ONKAI offscreen] Capture resources released", { tabId: stoppedTabId });
     try {
       await notifyTab(stoppedTabId, { type: "CAPTURE_STATUS", status: "stopped" });
     } catch (error) {
-      console.error("[Chordify offscreen] Could not relay stopped status:", error);
+      console.error("[ONKAI offscreen] Could not relay stopped status:", error);
     }
   }
 }
@@ -224,7 +224,7 @@ async function resetAnalysis(tabId: number): Promise<void> {
   if (activeTabId !== tabId) {
     return;
   }
-  console.info("[Chordify offscreen] Reset key and chord analysis", { tabId });
+  console.info("[ONKAI offscreen] Reset key and chord analysis", { tabId });
   await notifyTab(tabId, { type: "SONG_RESET" });
 }
 
@@ -283,7 +283,7 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
   const silent = typeof silentSince === "number" && now - silentSince >= SILENCE_DELAY_MS;
   if (!hasLoggedFirstAnalysis) {
     hasLoggedFirstAnalysis = true;
-    console.info("[Chordify offscreen] First analysis frame", {
+    console.info("[ONKAI offscreen] First analysis frame", {
       tabId,
       rms,
       silent,
@@ -307,7 +307,7 @@ async function updateMeter(analyser: AnalyserNode, sampleRate: number, tabId: nu
 
 async function notifyTab(tabId: number, message: TabUpdateMessage): Promise<void> {
   if (message.type !== "METER_UPDATE") {
-    console.info("[Chordify offscreen] Relaying tab update through service worker", {
+    console.info("[ONKAI offscreen] Relaying tab update through service worker", {
       tabId,
       type: message.type,
     });
@@ -326,7 +326,7 @@ async function notifyTab(tabId: number, message: TabUpdateMessage): Promise<void
       throw new Error(response?.error ?? `Service worker rejected ${message.type} relay.`);
     }
   } catch (relayError) {
-    console.error("[Chordify offscreen] Worker relay failed; trying direct tab delivery.", {
+    console.error("[ONKAI offscreen] Worker relay failed; trying direct tab delivery.", {
       tabId,
       type: message.type,
       error: relayError,
@@ -337,7 +337,7 @@ async function notifyTab(tabId: number, message: TabUpdateMessage): Promise<void
         WORKER_RELAY_TIMEOUT_MS,
         `Direct tab message ${message.type}`,
       );
-      console.warn("[Chordify offscreen] Direct tab delivery succeeded as relay fallback.", {
+      console.warn("[ONKAI offscreen] Direct tab delivery succeeded as relay fallback.", {
         tabId,
         type: message.type,
       });
@@ -353,7 +353,7 @@ async function getUserMediaWithTimeout(constraints: MediaStreamConstraints): Pro
   let timedOut = false;
   const acquisition = navigator.mediaDevices.getUserMedia(constraints).then((stream) => {
     if (timedOut) {
-      console.error("[Chordify offscreen] getUserMedia resolved after timeout; stopping late stream.");
+      console.error("[ONKAI offscreen] getUserMedia resolved after timeout; stopping late stream.");
       for (const track of stream.getTracks()) {
         track.stop();
       }
@@ -410,10 +410,10 @@ async function failCapture(tabId: number, error: unknown): Promise<void> {
     try {
       await notifyTab(tabId, { type: "CAPTURE_STATUS", status: "error", detail });
     } catch (notifyError) {
-      console.error("[Chordify offscreen] Could not relay analysis error to tab:", notifyError);
+      console.error("[ONKAI offscreen] Could not relay analysis error to tab:", notifyError);
     }
   }).catch((stopError: unknown) => {
-    console.error("[Chordify offscreen] Could not stop after analysis failure:", stopError);
+    console.error("[ONKAI offscreen] Could not stop after analysis failure:", stopError);
   });
 }
 
