@@ -85,6 +85,8 @@ Create a production build:
 ```bash
 npm run build
 ```
+<img width="1671" height="941" alt="image" src="https://github.com/user-attachments/assets/3500cd36-6678-43a7-b2ee-6ffe62315950" />
+
 
 ## How It Works
 
